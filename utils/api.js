@@ -1,6 +1,6 @@
 /**
  * API Integration Utilities - Ladybug Mini
- * Fixed for Ladybug API (https://ladybug-api-e8q8.onrender.com)
+ * Fixed for Ladybug API (https://lbapi.ntando.bbroot.com)
  */
 
 const axios = require('axios');
@@ -16,7 +16,7 @@ const APIs = {
   // Base URL for Ladybug API
   base() {
     const config = require('../config');
-    return String(config.mediaApiUrl || config.ladybugApiUrl || config.knightApiUrl || 'https://ladybug-api-e8q8.onrender.com').replace(/\/$/, '');
+    return String(config.mediaApiUrl || config.ladybugApiUrl || config.knightApiUrl || 'https://lbapi.ntando.bbroot.com').replace(/\/$/, '');
   },
 
   // API Key for Ladybug API

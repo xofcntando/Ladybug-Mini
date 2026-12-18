@@ -74,15 +74,15 @@ module.exports = {
       // Ladybug Mini media API (song/video/tiktok/facebook/instagram downloaders)
     // Change once here — all media commands read from this.
     // Defaults to our own self-hosted Ladybug API; override with YT_API_URL if you fork.
-    mediaApiUrl: (process.env.YT_API_URL || 'https://ladybug-api-e8q8.onrender.com').replace(/\/$/, ''),
+    mediaApiUrl: (process.env.YT_API_URL || 'https://lbapi.ntando.bbroot.com').replace(/\/$/, ''),
     mediaApiKey: process.env.YT_API_KEY || 'nzN64y+bq1bd/QwnMLOxxQDgG5AL78ul82qg4tPI1lk=',
     // Ladybug public API (reactions GIFs, etc.) — powered by Ntandomods
     // Video height for YouTube MP4 downloads (360 = small + fast; WhatsApp-friendly). Override with VIDEO_QUALITY.
     videoQuality: String(process.env.VIDEO_QUALITY || '360').replace(/\D/g, '') || '360',
-    ladybugApiUrl: (process.env.LADYBUG_API_URL || 'https://ladybug-api-e8q8.onrender.com').replace(/\/$/, ''),
+    ladybugApiUrl: (process.env.LADYBUG_API_URL || 'https://lbapi.ntando.bbroot.com').replace(/\/$/, ''),
     ladybugApiKey: process.env.LADYBUG_API_KEY || 'lb_admin_unlimited_6774e4d649fe8567b7e9dee1',
     // Backward-compatible aliases (older modules may still read these keys)
-    ladybugApiUrl: (process.env.LADYBUG_API_URL || 'https://ladybug-api-e8q8.onrender.com').replace(/\/$/, ''),
+    ladybugApiUrl: (process.env.LADYBUG_API_URL || 'https://lbapi.ntando.bbroot.com').replace(/\/$/, ''),
     ladybugApiKey: process.env.LADYBUG_API_KEY || 'nzN64y+bq1bd/QwnMLOxxQDgG5AL78ul82qg4tPI1lk=',
     princeApiUrl: (process.env.PRINCE_API_URL || 'https://api.princetechn.com').replace(/\/$/, ''),
     princeApiKey: process.env.PRINCE_API_KEY || 'prince',

@@ -35,19 +35,22 @@ module.exports = {
         }
       });
       
-      let menu = `*${config.botName} - Commands List*\n`;
-      menu += `Prefix: *${prefix}*\n\n`;
+      let menu = `╭───「 🐞 *${String(config.botName).toUpperCase()}* 」───╮\n`;
+      menu += `│ ⚡ *Prefix* \`${prefix}\`   📦 *Commands* \`${commands.size}\`\n`;
+      menu += `│ 🏷️ *Brand* \`${config.brand || 'Ntandomods'}\`\n`;
+      menu += `╰━━━━━━━━━━━━━━━╯\n\n`;
       
       const orderedCats = Object.keys(categories).sort();
       
       for (const cat of orderedCats) {
-        menu += `*📂 ${cat.toUpperCase()}*\n`;
+        menu += `┏━ ❖ *${cat.toUpperCase()}*\n`;
+        menu += `┣━━━━━━━━━━━━━━━\n`;
         for (const entry of categories[cat]) {
           const cmdList = entry.names.map((n) => `${prefix}${n}`).join(', ');
           const label = entry.label || '';
-          menu += label ? `• \`${cmdList}\` - ${label}\n` : `• ${cmdList}\n`;
+          menu += label ? `┃ ⚡ *${cmdList}*\n┃    _${label}_\n` : `┃ ⚡ ${cmdList}\n`;
         }
-        menu += '\n';
+        menu += `┗━━━━━━━━━━━━━━━\n\n`;
       }
       
       menu = menu.trimEnd();

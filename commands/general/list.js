@@ -7,7 +7,6 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../../config');
 const { loadCommands } = require('../../utils/commandLoader');
-const { sendButtons } = require('gifted-btns');
 
 module.exports = {
   name: 'list',
@@ -54,35 +53,9 @@ module.exports = {
       menu = menu.trimEnd();
       
       
-      // Send message with buttons using gifted-btns
-      await sendButtons(sock, extra.from, {
-        title: '',
-        text: menu,
-        footer: `> *Powered by ${config.botName} • ${config.brand || 'Ntandomods'}*`,
-        buttons: [
-          {
-            name: 'cta_url',
-            buttonParamsJson: JSON.stringify({
-              display_text: 'Youtube',
-              url: config.social?.youtube || 'https://youtube.com/@ntandomods'
-            })
-          },
-          {
-            name: 'cta_url',
-            buttonParamsJson: JSON.stringify({
-              display_text: 'Visit Bot Repo',
-              url: config.social?.github || 'https://github.com/Ntandomods'
-            })
-          },
-          {
-            name: 'cta_url',
-            buttonParamsJson: JSON.stringify({
-              display_text: 'Join Channel',
-              url: 'https://whatsapp.com/channel/0029Va90zAnIHphOuO8Msp3A'
-            })
-          }
-        ]
-      }, { quoted: msg });
+      // Plain text only: no buttons, so every WhatsApp client displays it.
+      const footer = `> *Powered by ${config.botName} • ${config.brand || 'Ntandomods'}*`;
+      await sock.sendMessage(extra.from, { text: `${menu}\n\n${footer}` }, { quoted: msg });
       
     } catch (err) {
       console.error('list.js error:', err);

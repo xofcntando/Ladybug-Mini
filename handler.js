@@ -6,6 +6,7 @@ const config = require('./config');
 const humanize = require('./utils/humanize');
 const microAutopilot = require('./utils/autopilot');
 const microPlus = require('./utils/plus');
+const microPremiumMark = require('./utils/premiummark');
 const database = require('./database');
 const { loadCommands } = require('./utils/commandLoader');
 const { addMessage } = require('./utils/groupstats');
@@ -454,7 +455,8 @@ const isSystemJid = (jid) => {
 
 // Main message handler
 const handleMessage = async (sock, msg) => {
-  // Pacing + self-healing delivery + pause/chat overrides (Ladybug Micro)
+  // Pacing + self-healing delivery + pause/chat overrides + premium watermark (Ladybug Micro)
+  sock = microPremiumMark.wrap(sock);
   sock = microPlus.wrap(humanize.humanizeSocket(sock), sock);
   try {
     // Debug logging to see all messages

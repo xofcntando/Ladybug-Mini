@@ -133,7 +133,12 @@ function shortDesc(value, max = 62) {
 const CARD_WIDTH = '━━━━━━━━━━━━━━━';
 
 function brandFooter() {
-  return `> 🐞 *${config.botName}* • ${config.brand || 'Ntandomods'}`;
+  let micro = '';
+  try {
+    const st = require('../../utils/microstatus').status();
+    micro = st.connected ? ` · 🟢 Micro connected v${st.version}` : '';
+  } catch (_) { /* optional */ }
+  return `> 🐞 *${config.botName}* • ${config.brand || 'Ntandomods'}${micro}`;
 }
 
 function categoryText(key, categories) {

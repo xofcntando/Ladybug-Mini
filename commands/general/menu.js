@@ -13,14 +13,7 @@
 const config = require('../../config');
 const { loadCommands } = require('../../utils/commandLoader');
 
-let sendButtons;
-let sendInteractiveMessage;
-try {
-  ({ sendButtons, sendInteractiveMessage } = require('gifted-btns'));
-} catch {
-  sendButtons = null;
-  sendInteractiveMessage = null;
-}
+// Buttons removed: menus are plain-text cards only.
 
 const PER_PAGE = 8;
 
@@ -272,124 +265,26 @@ function localMenuImage() {
   }
 }
 
-async function sendInteractable(sock, msg, extra, { text, buttons, fallback }) {
-  // Buttons are disabled: always send the plain-text menu so every client shows it.
-  await sock.sendMessage(extra.from, { text: fallback || text }, { quoted: msg });
-  return false;
-}
-
-async function sendInteractableOld(sock, msg, extra, { text, buttons, fallback }) {
-  const isGroup = String(extra.from || '').endsWith('@g.us');
-  // NOTE: never pass a raw image Buffer here. gifted-btns' header resolver expects a
-  // URL/object and logs "resolveImageHeader failed" (dropping the header) otherwise.
-  // Buttons first; a bare image is not worth risking the whole message.
-  const imageUrl = process.env.MENU_IMAGE_URL || DEFAULT_MENU_IMAGE_URL;
-  const base = { text, footer: footer(), aimode: !isGroup };
-  if (imageUrl) base.image = { url: imageUrl };
-
-  if (sendInteractiveMessage) {
-    try {
-      const sent = await sendInteractiveMessage(
-        sock,
-        extra.from,
-        { ...base, interactiveButtons: buttons },
-        { quoted: msg }
-      );
-      console.log('[menu] interactive sent:', sent?.key?.id || '(no key)', '| status:', sent?.status ?? '(none)');
-      return true;
-    } catch (e) {
-      console.error('[menu] interactive send failed:', e.message);
-    }
-  }
-
-  if (sendButtons) {
-    try {
-      const simple = buttons
-        .filter((b) => b.name === 'quick_reply')
-        .map((b) => {
-          const p = JSON.parse(b.buttonParamsJson);
-          return { id: p.id, text: p.display_text };
-        });
-      if (simple.length) {
-        await sendButtons(sock, extra.from, { title: '', text, footer: footer(), aimode: !isGroup, buttons: simple }, { quoted: msg });
-        return true;
-      }
-    } catch (e) {
-      console.error('[menu] button send failed:', e.message);
-    }
-  }
-
-  await sock.sendMessage(extra.from, { text: fallback || text }, { quoted: msg });
-  return false;
-}
-
 async function sendHome(sock, msg, extra, categories, ordered, page = 0) {
   const pages = chunk(ordered, PER_PAGE);
   const safePage = Math.max(0, Math.min(page, pages.length - 1));
-  const { rows } = rowsFor(ordered, categories, safePage);
-  const first = ordered.find((k) => k !== 'general') || ordered[0];
-
-  const buttons = [
-    {
-      name: 'quick_reply',
-      buttonParamsJson: JSON.stringify({ display_text: '📋 All Commands', id: 'menu_all' }),
-    },
-    ...(first
-      ? [{
-          name: 'quick_reply',
-          buttonParamsJson: JSON.stringify({
-            display_text: '🎵 Cardigan',
-            id: 'menu_cardigan',
-          }),
-        }]
-      : []),
-    {
-      name: 'single_select',
-      buttonParamsJson: JSON.stringify({
-        title: safePage === 0 ? 'Browse Categories' : `Categories (${safePage + 1}/${pages.length})`,
-        sections: [{ title: safePage === 0 ? 'Pick a section' : `Page ${safePage + 1}`, rows }],
-      }),
-    },
-  ];
-
-  const fallback = [
-    homeText(categories, ordered, false),
-    '',
-    ordered.map((k) => `• ${config.prefix}menu ${k}`).join('\n'),
-    '',
-    `Type ${config.prefix}menu all for the full list.`,
-  ].join('\n');
-
-  // Always deliver a plain-text menu first: it renders on every WhatsApp client
-  // and numbers can be replied to even when native buttons are ignored.
   menuState.set(String(extra.from), { ordered, page: safePage, at: Date.now() });
-  // One message: banner image with the numbered menu as its caption.
+  const text = legendFor(categories, ordered, safePage);
   const banner = localMenuImage();
   if (banner) {
     try {
-      await sock.sendMessage(
-        extra.from,
-        { image: banner, caption: legendFor(categories, ordered, safePage) },
-        { quoted: msg }
-      );
+      await sock.sendMessage(extra.from, { image: banner, caption: text }, { quoted: msg });
       return true;
     } catch (e) {
-      console.error('[menu] image menu failed, falling back to text + buttons:', e.message);
+      console.error('[menu] image menu failed, sending text:', e.message);
     }
-  } else {
-    console.error('[menu] banner image not found at utils/bot_image.jpg');
   }
   try {
-    await sock.sendMessage(extra.from, { text: legendFor(categories, ordered, safePage) }, { quoted: msg });
+    await sock.sendMessage(extra.from, { text }, { quoted: msg });
   } catch (e) {
     console.error('[menu] legend send failed:', e.message);
   }
-
-  return sendInteractable(sock, msg, extra, {
-    text: homeText(categories, ordered),
-    buttons,
-    fallback,
-  });
+  return true;
 }
 
 const CATEGORY_IMAGES = {

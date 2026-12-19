@@ -89,27 +89,24 @@ function commandsFor(key, categories) {
 
 function fullText(extra, commands, categories, ordered) {
   const ownerNames = Array.isArray(config.ownerName) ? config.ownerName : [config.ownerName];
-  const displayOwner = ownerNames[0] || config.ownerName || 'Bot Owner';
-
-  let text = `╭───「 🐞 *${config.botName}* 」───╮\n\n`;
-  text += `│ 👋 Hello!\n`;
-  text += `│ ⚡ *Prefix:* ${config.prefix}\n`;
-  text += `│ 📦 *Commands:* ${commands.size}\n`;
-  text += `│ 👑 *Owner:* ${displayOwner}\n`;
-  text += `│ 🏷️ *Brand:* ${config.brand || 'Ntandomods'}\n`;
-  text += `│ ⏱️ *Awake:* ${Math.floor(process.uptime() / 60)}m\n\n`;
+  const displayOwner = ownerNames[0] || 'Bot Owner';
+  let text = `╭─ 🐞 *${fit(String(config.botName).toUpperCase(), 22)}*\n`;
+  text += `│ ⚡ Prefix: *${config.prefix}*\n`;
+  text += `│ 📦 Commands: *${commands.size}*\n`;
+  text += `│ 👑 ${fit(displayOwner, 22)}\n`;
+  text += `╰${RULE}\n\n`;
 
   for (const key of ordered) {
     const list = commandsFor(key, categories);
     if (!list.length) continue;
-    text += `┏━ ${label(key)} (${list.length})\n`;
-    text += `┃ ${list.map((c) => `${config.prefix}${c.name}`).join(' ')}\n`;
-    text += `┗━━━━━━━━━━━━━━\n\n`;
+    text += `▰▰ ${label(key)} (${list.length}) ▰▰\n`;
+    for (const row of wrapWords(list.map((c) => `${config.prefix}${c.name}`), 30)) text += `${row}\n`;
+    text += '\n';
   }
 
-  text += `╰━━━━━━━━━━━━━━━━━\n\n`;
-  text += `💡 Type ${config.prefix}menu <category> to open one section\n`;
-  text += `> 🐞 *${config.botName}* v2.0.0 • ${config.brand || 'Ntandomods'}`;
+  text += `💡 ${config.prefix}menu <section>\n`;
+  text += `💡 ${config.prefix}menu search <word>\n\n`;
+  text += brandFooter();
   return text;
 }
 
@@ -123,15 +120,44 @@ function shortDesc(value, max = 62) {
   return d;
 }
 
-const CARD_WIDTH = '━━━━━━━━━━━━━━━';
+// Visible column width: emoji and CJK count as 2 so lines never wrap on phones.
+function vwidth(str) {
+  // markdown markers are invisible in WhatsApp; don't count them as columns
+  const plain = String(str || '').replace(/[*_~`]/g, '');
+  let n = 0;
+  for (const ch of plain) n += (ch.codePointAt(0) > 0x2e7f ? 2 : 1);
+  return n;
+}
+function fit(str, max = 30) {
+  const s = String(str || '');
+  if (vwidth(s) <= max) return s;
+  let out = '';
+  for (const ch of s) {
+    if (vwidth(out + ch) > max - 1) break;
+    out += ch;
+  }
+  return out.replace(/[*_~`]+$/, '').trimEnd() + '…';
+}
+// Wrap a space-separated list into lines of at most `max` columns.
+function wrapWords(words, max = 30, sep = '  ') {
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? cur + sep + w : w;
+    if (cur && vwidth(next) > max) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+const RULE = '────────────';
 
 function brandFooter() {
   let micro = '';
   try {
     const st = require('../../utils/microstatus').status();
-    micro = st.connected ? ` · 🟢 Micro connected v${st.version}` : '';
+    micro = st.connected ? `\n> 🟢 Micro connected v${st.version}` : '';
   } catch (_) { /* optional */ }
-  return `> 🐞 *${config.botName}* • ${config.brand || 'Ntandomods'}${micro}`;
+  return `> 🐞 *${config.botName}*\n> ${config.brand || 'Ntandomods'}${micro}`;
 }
 
 function categoryText(key, categories) {
@@ -140,22 +166,19 @@ function categoryText(key, categories) {
   const total = list.length;
   const lines = [];
 
-  lines.push(`╭───「 ${m.emoji} *${String(m.title).toUpperCase()}* 」───╮`);
-  lines.push(`│ 🐞 *${config.botName}*`);
-  lines.push(`│ 📦 *${total}* command${total === 1 ? '' : 's'}   •   ⚡ *${config.prefix}*`);
-  lines.push(`╰${CARD_WIDTH}╯`);
-  lines.push('');
-  lines.push(`┏━ ${m.emoji} *${String(m.title).toUpperCase()} COMMANDS*`);
-  lines.push(`┣${CARD_WIDTH}`);
+  lines.push(`╭─ ${m.emoji} *${fit(String(m.title).toUpperCase(), 22)}*`);
+  lines.push(`│ ⚡ ${config.prefix}   📦 ${total} command${total === 1 ? '' : 's'}`);
+  lines.push(`╰${RULE}`);
 
   for (const c of list) {
-    const d = shortDesc(c.description || c.desc);
-    lines.push(`┃ ⚡ *${config.prefix}${c.name}*${d ? ` — ${d}` : ''}`);
+    const name = `*${config.prefix}${c.name}*`;
+    const d = shortDesc(c.description || c.desc, 40);
+    lines.push(fit(`⚡ ${name}${d ? ` — ${d}` : ''}`, 30));
   }
 
-  lines.push(`┗${CARD_WIDTH}`);
   lines.push('');
-  lines.push(`💡 *${config.prefix}menu* — main menu   •   *${config.prefix}menu all* — everything`);
+  lines.push(`💡 ${config.prefix}menu — main menu`);
+  lines.push(`💡 ${config.prefix}menu all — everything`);
   lines.push(brandFooter());
   return lines.join('\n');
 }
@@ -212,39 +235,34 @@ function legendFor(categories, ordered, page = 0) {
   const uptime = mins >= 60 ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m` : `${mins}m`;
   const lines = [];
 
-  // Masthead
-  lines.push(`╭${'─'.repeat(3)}「 🐞 *${String(config.botName).toUpperCase()}* 」${'─'.repeat(3)}╮`);
-  lines.push(`│ ⚡ *Prefix* \`${config.prefix}\`   📦 *Commands* \`${total}\``);
-  lines.push(`│ ⏱️ *Uptime* \`${uptime}\`   👑 *Owner* \`${displayOwner}\``);
-  lines.push(`│ 🏷️ *Brand* \`${config.brand || 'Ntandomods'}\``);
-  lines.push(`╰${CARD_WIDTH}╯`);
+  lines.push(`╭─ 🐞 *${fit(String(config.botName).toUpperCase(), 22)}*`);
+  lines.push(`│ ⚡ Prefix: *${config.prefix}*`);
+  lines.push(`│ 📦 Commands: *${total}*`);
+  lines.push(`│ ⏱ Uptime: *${uptime}*`);
+  lines.push(`│ 👑 ${fit(displayOwner, 22)}`);
+  lines.push(`╰${RULE}`);
   lines.push('');
 
-  // Section list
-  lines.push(`┏━ ❖ *SECTIONS*${page === 0 ? '' : `  ·  _page ${page + 1}/${pages.length}_`}`);
-  lines.push(`┣${CARD_WIDTH}`);
+  lines.push(`▰▰ *SECTIONS*${page === 0 ? '' : ` ${page + 1}/${pages.length}`} ▰▰`);
   keys.forEach((k, i) => {
     const count = commandsFor(k, categories).length;
     const num = String(i + 1).padStart(2, '0');
-    lines.push(`┃ *${num}*  ${label(k)}  ·  _${count}_`);
+    lines.push(`${num} ${label(k)} · ${count}`);
   });
-  if (page + 1 < pages.length) {
-    lines.push(`┃ *${String(keys.length + 1).padStart(2, '0')}*  ➡️ More sections`);
-  }
-  lines.push(`┗${CARD_WIDTH}`);
+  if (page + 1 < pages.length) lines.push(`${String(keys.length + 1).padStart(2, '0')} ➡️ More sections`);
   lines.push('');
 
-  // Quick start
   const popular = ['menu', 'ping', 'song', 'ai', 'sticker'];
-  const picked = popular.filter((n) => categories.general?.some((c) => c.name === n) || Object.values(categories).some((l) => l.some((c) => c.name === n))).slice(0, 4);
+  const picked = popular.filter((n) => Object.values(categories).some((l) => l.some((c) => c.name === n))).slice(0, 4);
   if (picked.length >= 2) {
-    lines.push(`✦ *Start here*  ${picked.map((n) => `\`${config.prefix}${n}\``).join('  ')}`);
+    lines.push('✦ *Start here*');
+    for (const row of wrapWords(picked.map((n) => `${config.prefix}${n}`), 30)) lines.push(row);
     lines.push('');
   }
 
-  lines.push(`💡 *Reply a number* to open a section`);
-  lines.push(`_or type_ \`${config.prefix}menu <section>\``);
-  lines.push(`\`${config.prefix}menu all\` · \`${config.prefix}menu search <term>\``);
+  lines.push('💡 Reply a number');
+  lines.push(`💡 ${config.prefix}menu <section>`);
+  lines.push(`💡 ${config.prefix}menu all`);
   lines.push('');
   lines.push(brandFooter());
   return lines.join('\n');

@@ -251,6 +251,12 @@ function localMenuImage() {
 }
 
 async function sendInteractable(sock, msg, extra, { text, buttons, fallback }) {
+  // Buttons are disabled: always send the plain-text menu so every client shows it.
+  await sock.sendMessage(extra.from, { text: fallback || text }, { quoted: msg });
+  return false;
+}
+
+async function sendInteractableOld(sock, msg, extra, { text, buttons, fallback }) {
   const isGroup = String(extra.from || '').endsWith('@g.us');
   // NOTE: never pass a raw image Buffer here. gifted-btns' header resolver expects a
   // URL/object and logs "resolveImageHeader failed" (dropping the header) otherwise.

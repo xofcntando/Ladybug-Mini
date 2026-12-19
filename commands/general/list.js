@@ -35,22 +35,23 @@ module.exports = {
         }
       });
       
-      let menu = `╭───「 🐞 *${String(config.botName).toUpperCase()}* 」───╮\n`;
-      menu += `│ ⚡ *Prefix* \`${prefix}\`   📦 *Commands* \`${commands.size}\`\n`;
-      menu += `│ 🏷️ *Brand* \`${config.brand || 'Ntandomods'}\`\n`;
-      menu += `╰━━━━━━━━━━━━━━━╯\n\n`;
+      const vw = (x) => [...String(x).replace(/[*_~`]/g, '')].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
+      const fit = (x, max = 30) => { let out = ''; for (const ch of String(x)) { if (vw(out + ch) > max - 1) break; out += ch; } return vw(x) <= max ? x : out.replace(/[*_~`]+$/, '').trimEnd() + '…'; };
+      let menu = `╭─ 🐞 *${fit(String(config.botName).toUpperCase(), 22)}*\n`;
+      menu += `│ ⚡ Prefix: *${prefix}*\n`;
+      menu += `│ 📦 Commands: *${commands.size}*\n`;
+      menu += `╰────────────\n\n`;
       
       const orderedCats = Object.keys(categories).sort();
       
       for (const cat of orderedCats) {
-        menu += `┏━ ❖ *${cat.toUpperCase()}*\n`;
-        menu += `┣━━━━━━━━━━━━━━━\n`;
+        menu += `▰▰ *${cat.toUpperCase()}* ▰▰\n`;
         for (const entry of categories[cat]) {
           const cmdList = entry.names.map((n) => `${prefix}${n}`).join(', ');
           const label = entry.label || '';
-          menu += label ? `┃ ⚡ *${cmdList}*\n┃    _${label}_\n` : `┃ ⚡ ${cmdList}\n`;
+          menu += fit(label ? `⚡ *${cmdList}* — ${label}` : `⚡ *${cmdList}*`, 30) + '\n';
         }
-        menu += `┗━━━━━━━━━━━━━━━\n\n`;
+        menu += '\n';
       }
       
       menu = menu.trimEnd();

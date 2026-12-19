@@ -208,29 +208,46 @@ function legendFor(categories, ordered, page = 0) {
   const pages = chunk(ordered, PER_PAGE);
   const keys = (pages[page] || []).slice();
   const total = Object.values(categories).reduce((n, list) => n + list.length, 0);
+  const ownerNames = Array.isArray(config.ownerName) ? config.ownerName : [config.ownerName];
+  const displayOwner = ownerNames[0] || 'Bot Owner';
+  const mins = Math.floor(process.uptime() / 60);
+  const uptime = mins >= 60 ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m` : `${mins}m`;
   const lines = [];
 
-  lines.push(`╭───「 🐞 *${String(config.botName).toUpperCase()}* 」───╮`);
-  lines.push(`│ ⚡ *Prefix:* ${config.prefix}`);
-  lines.push(`│ 📦 *Commands:* ${total}`);
-  lines.push(`│ 🏷️ *Brand:* ${config.brand || 'Ntandomods'}`);
+  // Masthead
+  lines.push(`╭${'─'.repeat(3)}「 🐞 *${String(config.botName).toUpperCase()}* 」${'─'.repeat(3)}╮`);
+  lines.push(`│ ⚡ *Prefix* \`${config.prefix}\`   📦 *Commands* \`${total}\``);
+  lines.push(`│ ⏱️ *Uptime* \`${uptime}\`   👑 *Owner* \`${displayOwner}\``);
+  lines.push(`│ 🏷️ *Brand* \`${config.brand || 'Ntandomods'}\``);
   lines.push(`╰${CARD_WIDTH}╯`);
   lines.push('');
-  lines.push(page === 0 ? '📂 *SECTIONS*' : `📂 *SECTIONS*  •  page ${page + 1}/${pages.length}`);
-  lines.push(`┏${CARD_WIDTH}`);
 
+  // Section list
+  lines.push(`┏━ ❖ *SECTIONS*${page === 0 ? '' : `  ·  _page ${page + 1}/${pages.length}_`}`);
+  lines.push(`┣${CARD_WIDTH}`);
   keys.forEach((k, i) => {
     const count = commandsFor(k, categories).length;
-    const num = String(i + 1).padStart(2, ' ');
-    lines.push(`┃ ${num}. ${label(k)}  ·  ${count}`);
+    const num = String(i + 1).padStart(2, '0');
+    lines.push(`┃ *${num}*  ${label(k)}  ·  _${count}_`);
   });
   if (page + 1 < pages.length) {
-    lines.push(`┃ ${String(keys.length + 1).padStart(2, ' ')}. ➡️ More categories`);
+    lines.push(`┃ *${String(keys.length + 1).padStart(2, '0')}*  ➡️ More sections`);
   }
-
   lines.push(`┗${CARD_WIDTH}`);
   lines.push('');
+
+  // Quick start
+  const popular = ['menu', 'ping', 'song', 'ai', 'sticker'];
+  const picked = popular.filter((n) => categories.general?.some((c) => c.name === n) || Object.values(categories).some((l) => l.some((c) => c.name === n))).slice(0, 4);
+  if (picked.length >= 2) {
+    lines.push(`✦ *Start here*  ${picked.map((n) => `\`${config.prefix}${n}\``).join('  ')}`);
+    lines.push('');
+  }
+
   lines.push(`💡 *Reply a number* to open a section`);
+  lines.push(`_or type_ \`${config.prefix}menu <section>\``);
+  lines.push(`\`${config.prefix}menu all\` · \`${config.prefix}menu search <term>\``);
+  lines.push('');
   lines.push(brandFooter());
   return lines.join('\n');
 }

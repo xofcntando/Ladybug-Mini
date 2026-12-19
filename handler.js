@@ -3,6 +3,9 @@
  */
 
 const config = require('./config');
+const humanize = require('./utils/humanize');
+const microAutopilot = require('./utils/autopilot');
+const microPlus = require('./utils/plus');
 const database = require('./database');
 const { loadCommands } = require('./utils/commandLoader');
 const { addMessage } = require('./utils/groupstats');
@@ -451,6 +454,8 @@ const isSystemJid = (jid) => {
 
 // Main message handler
 const handleMessage = async (sock, msg) => {
+  // Pacing + self-healing delivery + pause/chat overrides (Ladybug Micro)
+  sock = microPlus.wrap(humanize.humanizeSocket(sock), sock);
   try {
     // Debug logging to see all messages
     // Debug log removed
@@ -1133,15 +1138,17 @@ const handleMessage = async (sock, msg) => {
       }
     }
     
+    // Ladybug Micro: read receipt + typing while the command works
+    if (microPlus.onIncoming(sock, msg, { sender, isOwner: isOwner(sender) }) === false) return;
     // Auto-typing
-    if (config.autoTyping) {
+    if (config.autoTyping && !humanize.isEnabled()) {
       await sock.sendPresenceUpdate('composing', from);
     }
     
     // Execute command
     console.log(`Executing command: ${commandName} from ${sender}`);
     
-    await command.execute(sock, msg, args, {
+    await microAutopilot.run(sock, msg, commandName, async () => command.execute(sock, msg, args, {
       from,
       sender,
       isGroup,
@@ -1154,7 +1161,7 @@ const handleMessage = async (sock, msg) => {
       isMod: isMod(sender),
       reply: (text) => sock.sendMessage(from, { text }, { quoted: msg }),
       react: (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } })
-    });
+    }), { from, sender });
     
   } catch (error) {
     console.error('Error in message handler:', error);
